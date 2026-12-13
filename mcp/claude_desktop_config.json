@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "b2b-intent-waterfall": {
+      "url": "https://mcp.apify.com?actors=jun-labs/linkedin-jobs-scraper,jun-labs/google-ads-transparency-scraper,jun-labs/linkedin-ad-library-scraper,jun-labs/shopify-products-and-leads-scraper",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}
