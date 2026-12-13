@@ -154,6 +154,8 @@ def score_companies(
             li_map[normalize_url(str(row["queryTarget"]))] = row
         if row.get("advertiserUrl"):
             li_map[normalize_url(str(row["advertiserUrl"]))] = row
+        if row.get("advertiserName"):
+            li_map[normalize_url(str(row["advertiserName"]))] = row
         if row.get("advertiserCompanyId"):
             li_map[str(row["advertiserCompanyId"])] = row
         for ld in row.get("topLandingDomains") or []:
@@ -168,6 +170,7 @@ def score_companies(
         li = (
             (li_map.get(normalize_url(h.get("companyLinkedInUrl"))) if h.get("companyLinkedInUrl") else None)
             or (li_map.get(str(h.get("companyId"))) if h.get("companyId") else None)
+            or (li_map.get(normalize_url(h.get("companyName"))) if h.get("companyName") else None)
             or li_map.get(domain)
             or {}
         )
