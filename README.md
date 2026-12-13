@@ -1,109 +1,87 @@
-# B2B Buying-Intent Waterfall Kit (n8n + Clay HTTP API + Claude/Cursor MCP)
+# Domain Hiring & Ad-Activity Waterfall Kit (n8n + Clay HTTP API + MCP + Python)
 
-Turn raw B2B company domains (or Shopify storefronts) into **0–100 scored buying-intent tables** and **factual cold-email hooks** using **three live public budget signals** — with **zero browser sessions, zero LinkedIn cookies, and zero Clay credit markup** (`<$0.005` per triple-checked company).
-
----
-
-## Why We Built This (vs. 7-ATS Job Scrapers & Native Clay Credit Wrappers)
-
-Most "free B2B intent workflows" suffer from two costly blind spots:
-1. **ATS-only job scrapers (`Greenhouse / Lever / Ashby`) miss ~75% of companies** that host jobs on Workday, BambooHR, Personio, Rippling, or custom career portals — whereas **nearly 100% of active B2B employers syndicate open roles on LinkedIn**.
-2. **Hiring alone is noisy** unless paired with **verified paid acquisition spend** (Google Search/YouTube Ads + LinkedIn Sponsored/Thought Leader Ads). Checking Google Ads Transparency and LinkedIn Ad Library manually or via headless browsers breaks constantly or burns expensive residential proxy GBs.
-
-This open-source kit wires lightweight, synchronous HTTP REST endpoints (`256 MB`, zero cookies, zero residential proxy fees) directly into **n8n**, **Clay `HTTP API`**, **Claude / Cursor MCP**, or **Python**:
-
-| Signal Layer | Apify REST Endpoint (`jun-labs`) | What It Resolves Per Company | Pay-Per-Event Cost |
-| :--- | :--- | :--- | :--- |
-| **1. Hiring Velocity & Firmographics** | [`jun-labs/linkedin-jobs-scraper`](https://apify.com/jun-labs/linkedin-jobs-scraper) (`company_hiring_check`) | Open roles, matched ICP roles, **verified `companyDomain`**, **exact integer `companyEmployeeCount`**, JD tech stack & canonical `companyLinkedInUrl` | `$0.00149` (`$1.49 / 1K`) |
-| **2. Paid Search & YouTube Spend** | [`jun-labs/google-ads-transparency-scraper`](https://apify.com/jun-labs/google-ads-transparency-scraper) (`domain_ad_check`) | Exact-domain active Google Ads status, ad volume range, Search/Image/YouTube Video format mix, payer legal entity & ad copy hooks | `$0.00159` (`$1.59 / 1K`) |
-| **3. Paid B2B Social & Agency Payer** | [`jun-labs/linkedin-ad-library-scraper`](https://apify.com/jun-labs/linkedin-ad-library-scraper) (`company_ad_check`) | Exact `companyId`-bound LinkedIn ads, executive Thought Leader ad count, **disclosed ad agency / payer entity** & landing URLs | `$0.00179` (`$1.79 / 1K`) |
-| **4. DTC & Headless Shopify Leads** | [`jun-labs/shopify-products-and-leads-scraper`](https://apify.com/jun-labs/shopify-products-and-leads-scraper) (`store_leads`) | Classic + **Headless (Hydrogen/Next.js)** Shopify verification, merchant emails, catalog price stats & Klaviyo/Meta/TikTok pixels | `$0.00149` (`$1.49 / 1K`) |
-
-> **Total Triple-Signal Cost**: **`$0.00487` per company** (`$0.49` per 100 companies). Apify's free starter tier includes **$5.00/month** in platform credits — enough to triple-check **~1,000 B2B companies every month for free**.
+Deterministic multi-signal enrichment templates (**core-node n8n v1 JSONs**, **Clay `HTTP API` specs**, **MCP server config**, and a **zero-dependency Python 3 CLI**) that cross-check a list of company domains across **public LinkedIn job postings**, **Google Ads Transparency Center**, and **LinkedIn Ad Library**, joining everything into a single `0–100` activity score per domain.
 
 ---
 
-## Repository Contents
+## Technical Motivation
+
+1. **Greenhouse / Lever / Ashby board checks miss ~75% of companies** that host openings on Workday, Rippling, BambooHR, Personio, or custom `/careers` portals, whereas nearly all active employers syndicate open roles to LinkedIn.
+2. **Hiring counts without paid-media verification are noisy.** Cross-checking open roles against active creatives in Google Ads Transparency (`TEXT`, `IMAGE`, `VIDEO`) and LinkedIn Ad Library separates dormant job boards from teams actively running campaigns.
+3. **Eliminating fuzzy brand-name collisions in LinkedIn Ad Library:** Stage 1 resolves bare domains (e.g. `klaviyo.com`) to their canonical `https://www.linkedin.com/company/<slug>` URL and numeric `companyId`, which Stage 3 uses to avoid matching third-party partner pages with similar names.
+
+---
+
+## Repository Layout
 
 ```text
 b2b-intent-waterfall-kit/
 ├── workflows/
-│   ├── n8n_b2b_hiring_and_ads_intent_waterfall.json      # Importable n8n v1 workflow (B2B SaaS / Agencies)
-│   └── n8n_shopify_headless_and_ad_spy_enrichment.json   # Importable n8n v1 workflow (DTC / E-Com Agencies)
-├── clay/
-│   └── CLAY_HTTP_API_SETUP_GUIDE.md                      # Exact copy-paste Clay HTTP API columns ($0 Clay credits)
-├── mcp/
-│   └── claude_desktop_config.json                        # One-click MCP config for Claude Desktop, Cursor & Windsurf
+│   ├── n8n_b2b_hiring_and_ads_intent_waterfall.json      # 7-node n8n v1 workflow (LinkedIn Jobs + Google Ads + LinkedIn Ads)
+│   └── n8n_shopify_headless_and_ad_spy_enrichment.json   # 5-node n8n v1 workflow (Classic/Headless Shopify Pixels + Google Ads)
 ├── examples/
-│   └── run_b2b_intent_waterfall.py                       # Zero-dependency Python 3 stdlib CLI (with --dry-run)
-└── N8N_CREATOR_TEMPLATE_SUBMISSION.md                    # n8n Workflow Template documentation & node breakdown
+│   └── run_b2b_intent_waterfall.py                       # Zero-dependency Python 3 stdlib CLI (includes offline --dry-run)
+├── clay/
+│   └── CLAY_HTTP_API_SETUP_GUIDE.md                      # Copy-paste Clay HTTP API column payloads & conditional formulas
+├── mcp/
+│   └── claude_desktop_config.json                        # MCP configuration for Claude Desktop, Cursor & Windsurf
+└── N8N_CREATOR_TEMPLATE_SUBMISSION.md                    # Node-by-node documentation for n8n workflow templates
 ```
 
 ---
 
-## Quickstart Option 1: Import into n8n (30 Seconds, Zero Community Nodes)
+## Quickstart 1: n8n (`HTTP Request` + `Code` Core Nodes Only)
 
-Both workflows use **100% built-in core n8n nodes** (`Manual Trigger`, `Code`, `HTTP Request` v4.2 with `executeOnce: true` batch protection) and work identically on **n8n Cloud** and **Self-Hosted n8n**.
+Both workflows use **100% built-in core n8n nodes** and run identically on **n8n Cloud** and **Self-Hosted n8n**.
 
-1. In n8n, create a new workflow -> click **`...` ( top right ) -> Import from File...**
-2. Select either:
-   - `workflows/n8n_b2b_hiring_and_ads_intent_waterfall.json` *(B2B Hiring + Google Ads + LinkedIn Ads -> 0-100 Intent Score & Cold Email Icebreaker)*
-   - `workflows/n8n_shopify_headless_and_ad_spy_enrichment.json` *(Shopify + Headless Store Leads + Tech Pixel Gap Detector + Google Shopping/YouTube Spend)*
-3. Grab your free Apify API token at [console.apify.com/settings/integrations](https://console.apify.com/settings/integrations).
-4. Open node **`1. Configure Targets & Token`**, paste your token + target domains, and click **Test Workflow**.
+1. In n8n, open **`...` (top right) -> Import from File...** (or **`Import from URL...`** using the raw GitHub URLs) and select one of the JSON files under [`workflows/`](./workflows/).
+2. Open **`1. Configure Targets & Token`** and set your Apify API token (or for production deployments, move the token into a native n8n `Bearer Auth` credential on the `HTTP Request` nodes so secrets aren't persisted in execution JSON).
+3. Wire an upstream source emitting `{ domain }` / `{ website }` items (or edit `defaultDomains`) and click **Test Workflow**.
+   - *Batch sizing note*: Synchronous `/run-sync-get-dataset-items` timeouts are set to `180s` (`180000 ms`), which fits batches of **~10–25 domains** per call. Wrap Node 1 in `Loop Over Items` (`SplitInBatches`) for larger CSV lists.
 
-### Key Engineering Detail Inside the n8n Waterfall
-Step 2 (`jun-labs/linkedin-jobs-scraper`) takes bare domains like `klaviyo.com` and automatically discovers the canonical `https://www.linkedin.com/company/klaviyo` URL (`companyId=784652`). Step 2b feeds that **exact LinkedIn company URL** into Step 4 (`jun-labs/linkedin-ad-library-scraper`), completely eliminating third-party partner-agency name collisions when checking LinkedIn Ad Library.
-
----
-
-## Quickstart Option 2: Clay.com `HTTP API` Columns ($0 Clay Credit Markup)
-
-See **[`clay/CLAY_HTTP_API_SETUP_GUIDE.md`](./clay/CLAY_HTTP_API_SETUP_GUIDE.md)** for copy-paste `POST` endpoints, JSON request bodies, conditional run formulas (`!!{{Domain}}`), and exact response field mappings (`[0].companyEmployeeCount`, `[0].isAdvertising`, `[0].paidForByEntities[0]`, etc.).
+### Key n8n Wiring Details
+- **Preventing `N`-item batch fan-out (`executeOnce: true`):** Synchronous dataset endpoints return a top-level JSON array `[row1, row2, ...]`, which n8n unpacks into `N` items. Downstream `HTTP Request` nodes set `executeOnce: true`, and `2b. Collect Canonical Company URLs` (`runOnceForAllItems`) aggregates discovered `/company/<slug>` URLs into one deduplicated array.
+- **Deterministic multi-key entity join:** Node 5 joins all three streams in plain JS (`companyLinkedInUrl` -> `companyId` -> `companyName` -> `topLandingDomains` / normalized domain fallback) without requiring an LLM merge step.
 
 ---
 
-## Quickstart Option 3: Claude Desktop, Cursor & Windsurf (MCP Server)
+## Quickstart 2: Zero-Dependency Python CLI (Includes Offline `--dry-run`)
 
-Add [`mcp/claude_desktop_config.json`](./mcp/claude_desktop_config.json) to your MCP client configuration and replace `YOUR_APIFY_API_TOKEN`:
-
-```json
-{
-  "mcpServers": {
-    "b2b-intent-waterfall": {
-      "url": "https://mcp.apify.com?actors=jun-labs/linkedin-jobs-scraper,jun-labs/google-ads-transparency-scraper,jun-labs/linkedin-ad-library-scraper,jun-labs/shopify-products-and-leads-scraper",
-      "headers": {
-        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
-      }
-    }
-  }
-}
-```
-
-### Example Prompts to Run in Claude / Cursor
-- *"Check `klaviyo.com`, `linear.app`, and `monday.com` across LinkedIn Jobs, Google Ads Transparency, and LinkedIn Ad Library. Rank them 0–100 by GTM buying intent and draft a 2-sentence cold email referencing their exact open roles and active ad formats."*
-- *"Find 20 remote Senior RevOps or Growth Marketing jobs posted in the United States in the last 7 days at non-staffing companies with 50–500 employees, enrich their corporate domains, and check which ones are actively running Google Ads."*
-- *"Audit `gymshark.com` and `allbirds.com`: check if they use Headless Shopify, extract their merchant contact emails and installed pixels, and check how many YouTube video ads they are running on Google Ads Transparency."*
-
----
-
-## Quickstart Option 4: Zero-Dependency Python CLI
-
-Uses only the Python 3 standard library (`urllib.request`, `csv`, `json` — no `pip install` needed):
+Uses only the Python 3 standard library (`urllib.request`, `csv`, `json` — no `pip install`):
 
 ```bash
-# 1. Run instant offline demo (0 API calls)
+# 1. Offline simulation with mock fixtures (0 API calls, no token needed)
 python examples/run_b2b_intent_waterfall.py --dry-run
 
-# 2. Run live enrichment & export scored CSV
+# 2. Live batch run exporting scored CSV
 export APIFY_API_TOKEN="apify_api_YOUR_TOKEN"
 python examples/run_b2b_intent_waterfall.py \
   --domains klaviyo.com linear.app monday.com \
-  --out scored_b2b_leads.csv
+  --out scored_domains.csv
 ```
+
+---
+
+## Quickstart 3: Clay `HTTP API` & Claude / Cursor MCP
+
+- **Clay `HTTP API` column specs & response paths**: see [`clay/CLAY_HTTP_API_SETUP_GUIDE.md`](./clay/CLAY_HTTP_API_SETUP_GUIDE.md).
+- **MCP server config** (`Claude Desktop`, `Cursor`, `Windsurf`): see [`mcp/claude_desktop_config.json`](./mcp/claude_desktop_config.json).
+
+---
+
+## Upstream HTTP Endpoints & Rate-Limit Notes
+
+The `HTTP Request` nodes call synchronous Apify REST endpoints (`/v2/acts/<actor>/run-sync-get-dataset-items`) maintained by [`jun-labs`](https://apify.com/jun-labs) (you can also swap the 3 `HTTP Request` URLs for any custom scraper returning equivalent fields):
+
+| Signal Stage | Actor Endpoint | Primary Mode | Event Rate |
+| :--- | :--- | :--- | :--- |
+| LinkedIn Jobs & Firmographics | [`jun-labs/linkedin-jobs-scraper`](https://apify.com/jun-labs/linkedin-jobs-scraper) | `company_hiring_check` | `$0.00149 / row` |
+| Google Ads Transparency | [`jun-labs/google-ads-transparency-scraper`](https://apify.com/jun-labs/google-ads-transparency-scraper) | `domain_ad_check` | `$0.00159 / row` |
+| LinkedIn Ad Library | [`jun-labs/linkedin-ad-library-scraper`](https://apify.com/jun-labs/linkedin-ad-library-scraper) | `company_ad_check` | `$0.00179 / row` |
+| Classic & Headless Shopify | [`jun-labs/shopify-products-and-leads-scraper`](https://apify.com/jun-labs/shopify-products-and-leads-scraper) | `store_leads` | `$0.00149 / row` |
 
 ---
 
 ## License
 
-MIT — built and maintained by **[Jun Labs](https://apify.com/jun-labs)**.
+MIT
